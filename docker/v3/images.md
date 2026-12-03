@@ -1,10 +1,15 @@
 # 用 Docker Hub 镜像部署 AA v3（fork 专用）
 
+> **2026-12-02 上游重构**：`anywhere-labs/Agents-Anywhere` 的 `#885`（clean rewrite on AAP v0.1）把
+> `server-v3/` 和 `docker/v3/` 整体移到了 `_deprecated/`，`web-v3/` 也换了实现。旧的三镜像 v3 自托管
+> 栈不再能跟随上游构建，所以本 fork 删除了 `docker-images-v3.yml` 工作流，v3 镜像**冻结**在
+> `sha-2211bc1e4ac2`（2026-12-01 最后一次成功构建，`latest` 与它同 digest）。
+> v2 的一体化镜像不受影响，仍由 `docker-images-v2.yml` 跟随上游 `main` 构建。
+
 上游的 `docker/v3/compose.yml` 全部在服务器本地构建。这个 fork 额外提供：
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/docker-images-v3.yml` | 定时检查 `anywhere-labs/Agents-Anywhere` 的 `main`，有新提交就用它构建 3 个 v3 镜像并推送到 Docker Hub |
 | `.github/workflows/docker-images-v2.yml` | 构建 v2 一体化镜像（`docker/Dockerfile`，server + web-next），只在 v2 相关目录变化时才重建 |
 | `docker/v3/compose.images.yml` | compose override，把 `build:` 换成已发布的 `image:`，服务器上不再需要构建 |
 | `docker/v3/images.md` | 本文件 |
