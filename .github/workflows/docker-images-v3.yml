@@ -19,6 +19,12 @@
 name: Docker Images v3
 
 on:
+  # Pushing a change to this workflow file itself also starts a build, so a fork without the
+  # workflow_dispatch button in the UI can still trigger the first/manual run.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/docker-images-v3.yml"
   schedule:
     # 03:17 Asia/Shanghai every day.
     - cron: "17 19 * * *"
