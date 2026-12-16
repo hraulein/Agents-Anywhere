@@ -1,6 +1,8 @@
-# Fork-only override: run the AA v3 stack from the images published to Docker Hub.
-# The v3 self-host stack was deprecated upstream on 2026-12-02 (#885 moved `server-v3/` and `docker/v3/`
-# into `_deprecated/`), so these images are frozen at `sha-2211bc1e4ac2`, the last successful build.
+# Fork-only override: run the rewritten AA v3 stack from the images published to Docker Hub.
+#
+# Upstream archived v2 on 2026-12-15 (#1127) and brought back a new v3 self-host stack under
+# `docker/v3/compose.yml` + `server-v3/` (single primary domain: `/api/control`, `/mesh`, MCP endpoints,
+# optional `/aa-drive`). The images built by `docker-images-v3.yml` follow that new layout.
 #
 #   docker compose -f compose.yml -f compose.images.yml pull
 #   docker compose -f compose.yml -f compose.images.yml up -d --no-build
@@ -9,30 +11,26 @@
 # build. It needs Compose v2.24.4 or newer; on older Compose use the two commands above with
 # `--no-build` (and never plain `up`), or upgrade Compose.
 #
-# Pin a different build with `AA_IMAGE_TAG`, e.g. `AA_IMAGE_TAG=sha-1a2b3c4d5e6f` or
-# `AA_IMAGE_TAG=date-20261201`. Without it both `pull` and `up` use the frozen `sha-2211bc1e4ac2`.
+# Pin a specific build with `AA_IMAGE_TAG`, e.g. `AA_IMAGE_TAG=sha-1a2b3c4d5e6f`.
+# Without it both `pull` and `up` use `latest` (the newest upstream main build).
 #
-# The web image bakes its `/api/control/*` rewrite target at build time (`AA_CONTROL_SERVER_URL`,
-# default `http://control:8080`). These published images expect this compose file's service names;
-# deploying web against a control plane with a different host needs a rebuilt image.
+# Note: the old (pre-2026-12-02) three-image v3 stack had a different layout (Caddy -> web/control/router
+# on separate paths). Its final images are still on Docker Hub under `sha-2211bc1e4ac2`; do not mix
+# them with this new compose.
 
 services:
   router:
     build: !reset null
-    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-router:${AA_IMAGE_TAG:-sha-2211bc1e4ac2}
+    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-router:${AA_IMAGE_TAG:-latest}
 
   migrate:
     build: !reset null
-    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-control:${AA_IMAGE_TAG:-sha-2211bc1e4ac2}
+    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-control:${AA_IMAGE_TAG:-latest}
 
   control:
     build: !reset null
-    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-control:${AA_IMAGE_TAG:-sha-2211bc1e4ac2}
+    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-control:${AA_IMAGE_TAG:-latest}
 
   web:
     build: !reset null
-    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-web:${AA_IMAGE_TAG:-sha-2211bc1e4ac2}
-
-  s3-bucket:
-    build: !reset null
-    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-control:${AA_IMAGE_TAG:-sha-2211bc1e4ac2}
+    image: ${AA_IMAGE_NAMESPACE:-hraulein}/agents-anywhere-web:${AA_IMAGE_TAG:-latest}
