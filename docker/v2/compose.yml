@@ -1,6 +1,6 @@
 # Agents Anywhere v2（一体化镜像：server + web-next 静态站）的最小 Compose。
 #
-# 镜像：hraulein/agents-anywhere:latest（由 fork 的 "Docker Images v2" 工作流发布）
+# 镜像：hraulein/agents-anywhere:sha-65aa2214d340（已冻结：上游 2026-12-15 归档了 v2，最后一个可用版本）
 # 容器名：aa-v2-*
 # 端口：容器内 8000，宿主机默认 5175（V2_PORT）
 # 数据：./agents-anywhere-v2/{postgres,redis,files,v2.env}
@@ -63,7 +63,7 @@ services:
   # 一次性迁移：与 server 同一个镜像，跑完退出（Exited 0 正常）。
   aa-v2-migrate:
     container_name: aa-v2-migrate
-    image: hraulein/agents-anywhere:${V2_IMAGE_TAG:-latest}
+    image: hraulein/agents-anywhere:${V2_IMAGE_TAG:-sha-65aa2214d340}
     restart: "no"
     env_file:
       - ./agents-anywhere-v2/v2.env
@@ -74,7 +74,7 @@ services:
 
   aa-v2-server:
     container_name: aa-v2-server
-    image: hraulein/agents-anywhere:${V2_IMAGE_TAG:-latest}
+    image: hraulein/agents-anywhere:${V2_IMAGE_TAG:-sha-65aa2214d340}
     restart: unless-stopped
     env_file:
       - ./agents-anywhere-v2/v2.env

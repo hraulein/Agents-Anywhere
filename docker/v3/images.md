@@ -1,16 +1,20 @@
 # 用 Docker Hub 镜像部署 AA v3（fork 专用）
 
-> **2026-12-02 上游重构**：`anywhere-labs/Agents-Anywhere` 的 `#885`（clean rewrite on AAP v0.1）把
-> `server-v3/` 和 `docker/v3/` 整体移到了 `_deprecated/`，`web-v3/` 也换了实现。旧的三镜像 v3 自托管
-> 栈不再能跟随上游构建，所以本 fork 删除了 `docker-images-v3.yml` 工作流，v3 镜像**冻结**在
-> `sha-2211bc1e4ac2`（2026-12-01 最后一次成功构建，`latest` 与它同 digest）。
-> v2 的一体化镜像不受影响，仍由 `docker-images-v2.yml` 跟随上游 `main` 构建。
+> **2026-12 上游变动**：`anywhere-labs/Agents-Anywhere` 已把两代旧代码都归档进 `_deprecated/`。
+> - 12-02 `#885` 把旧 v3 的 `server-v3/`、`docker/v3/` 移走；
+> - 12-15 `#1127`（archive v2）把 v2 的 `server/`、`web-next/`、`docker/Dockerfile` 也归档了。
+>
+> 本 fork 的两个构建工作流随之失效并已删除：v3 工作流在 `0c960728` 删除，v2 工作流在 2026-12-16 删除。
+> 已发布镜像**全部冻结**，仍可照常拉取使用：
+> - v3：`sha-2211bc1e4ac2`（2026-12-01 最后一次成功构建，`latest` 与它同 digest）
+> - v2：`sha-65aa2214d340`（2026-11-27；上游 v2 自 11-23 起没有功能改动，`latest` 与它同 digest）
+>
+> 上游在 12-15/16 已经带回重写后的新 v3 结构（`server-v3/`、`docker/v3/`），本 fork 尚未为它添加新的构建工作流。
 
 上游的 `docker/v3/compose.yml` 全部在服务器本地构建。这个 fork 额外提供：
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/docker-images-v2.yml` | 构建 v2 一体化镜像（`docker/Dockerfile`，server + web-next），只在 v2 相关目录变化时才重建 |
 | `docker/v3/compose.images.yml` | compose override，把 `build:` 换成已发布的 `image:`，服务器上不再需要构建 |
 | `docker/v3/images.md` | 本文件 |
 
@@ -28,9 +32,8 @@
 | --- | --- | --- |
 | `hraulein/agents-anywhere` | `docker/Dockerfile` | v2 一体化镜像：`server/`（FastAPI）+ 构建后的 `web-next/` 静态站，监听 8000，数据卷 `/data`；compose 模板见 [`docker/v2/compose.yml`](../v2/compose.yml) |
 
-v2 与 v3 用**不同仓库**区分，tag 规则完全一致（见下文），不用前缀也能分清。DSH 插件目前仍只支持 v2，
-所以两者要同时存在。v2 工作流只在 `server/`、`web-next/` 或 `docker/Dockerfile` 相对上一个 v2 构建有变化时才
-构建，纯 v3 的提交会被跳过。
+v2 与 v3 用**不同仓库**区分，tag 规则完全一致（见下文），不用前缀也能分清。DSH 插件目前仍只支持 v2。
+v2 工作流已移除（上游归档了 v2），现有 v2 镜像即最后版本 `sha-65aa2214d340`。
 
 早期版本发布过 `hraulein/agents-anywhere-server`，它和这里的 `-control` 内容相同（都来自 `server-v3/Dockerfile`）；改名后旧仓库不再更新，可以在 Docker Hub 上删掉。
 
@@ -44,13 +47,13 @@ v2 与 v3 用**不同仓库**区分，tag 规则完全一致（见下文），�
 | --- | --- |
 | `sha-<12 位>` | 构建所用的上游 commit，唯一确定一次构建 |
 | `date-YYYYMMDD` | 构建日期（UTC），同一天多次构建会互相覆盖，仅供人看 |
-| `latest` | 上游 `main` 的最新一次成功构建；手动构建历史 commit 或 tag 时不会更新 |
+| `latest` | 该仓库最后一次成功构建（已冻结，不再移动） |
 
 仓库没有提交 lockfile，`yarn install` / `uv sync` 每次都会重新解析依赖，所以同一个 commit 隔一段时间重建，
 内容可能不同。**要可复现就固定 `sha-` 标签**，不要用 `latest`。
 
-两个工作流都会自动清理旧 tag：每个仓库保留最新 20 个 `sha-*` 和 30 个 `date-*`，其余删除
-（`latest` 不删）。这既控制 Docker Hub 的存储/配额，也避免 tag 列表无限增长。
+两个工作流都曾自动清理旧 tag（每个仓库保留最新 20 个 `sha-*` 和 30 个 `date-*`）；现在两个工作流都已删除，
+不会再清理，也不会再推送新 tag。
 
 ## 一次性准备：仓库 secrets
 
@@ -67,12 +70,9 @@ v2 与 v3 用**不同仓库**区分，tag 规则完全一致（见下文），�
 
 ## 触发
 
-- **v3 定时**：每天 03:17（Asia/Shanghai）检查上游 `main`；commit 没变、且 `sha-<12>` 已存在时跳过。
-- **v2 定时**：每天 03:27 检查上游 `main`；只有当 `server/`、`web-next/` 或 `docker/Dockerfile` 相对上一个
-  v2 构建有变化时才构建，纯 v3 提交不会触发。
-- **手动**：Actions → `Docker Images v3` 或 `Docker Images v2` → `Run workflow`。`ref` 留空表示上游 `main`，
-  也可以填某个 tag、branch 或完整 sha；`force` 勾上则即使该 commit 已发布也重建。
-- 每个仓库的 `latest` 只在构建的是上游 `main` 当前提交时才更新。
+两个工作流（`docker-images-v2.yml`、`docker-images-v3.yml`）都已删除，不会再有定时构建，也不会再推送新 tag。
+如果需要重建某一代旧镜像，从 git 历史取回对应 workflow，并把 `ref` 固定到仍然包含相应源码的 commit
+（v3 用 `2211bc1e4ac2`，v2 用 `65aa2214d340` 或更早）；直接对上游 `main` 运行会因路径缺失而失败。
 
 ## 部署
 
